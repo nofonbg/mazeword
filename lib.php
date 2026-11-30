@@ -18,6 +18,7 @@ function mazeword_supports($feature): mixed {
         FEATURE_GROUPINGS => true,
         FEATURE_MOD_INTRO => true,
         FEATURE_COMPLETION_TRACKS_VIEWS => true,
+        FEATURE_COMPLETION_HAS_RULES => true,
         FEATURE_GRADE_HAS_GRADE => false,
         FEATURE_GRADE_OUTCOMES => false,
         FEATURE_BACKUP_MOODLE2 => true,
@@ -113,6 +114,73 @@ function mazeword_delete_instance($id): bool {
  */
 function mazeword_get_scales($courseid): array {
     return [];
+}
+
+
+/**
+ * Returns information about the course module for display on the course page.
+ *
+ * @param object $coursemodule The course module object.
+ * @return \cached_cm_info|bool An object on information that the courses will know about, or false.
+ */
+function mazeword_get_coursemodule_info($coursemodule) {
+    global $DB;
+
+    $dbparams = ['id' => $coursemodule->instance];
+    $fields = 'id, name, intro, introformat, completioncompletedattempts';
+    if (!$mazeword = $DB->get_record('mazeword', $dbparams, $fields)) {
+        return false;
+    }
+
+    $result = new cached_cm_info();
+    $result->name = $mazeword->name;
+    if ($coursemodule->showdescription) {
+        $result->content = format_module_intro('mazeword', $mazeword, $coursemodule->id, false);
+    }
+
+    // Populate the custom completion rules as key => value pairs, but only if the completion mode is 'automatic'.
+    if ($coursemodule->completion == COMPLETION_TRACKING_AUTOMATIC) {
+        $result->customdata['customcompletionrules']['completioncompletedattempts'] = (int) $mazeword->completioncompletedattempts;
+    }
+
+    return $result;
+}
+
+/**
+ * Callback which returns human-readable strings describing the active completion custom rules for the module instance.
+ *
+ * @param cm_info|stdClass $cm object with fields ->completion and ->customdata['customcompletionrules']
+ * @return array $descriptions the array of descriptions for the custom rules.
+ */
+function mod_mazeword_get_completion_active_rule_descriptions($cm) {
+    if (empty($cm->customdata['customcompletionrules'])
+        || $cm->completion != COMPLETION_TRACKING_AUTOMATIC) {
+        return [];
+    }
+
+    $descriptions = [];
+    $rules = $cm->customdata['customcompletionrules'];
+
+    if (!empty($rules['completioncompletedattempts'])) {
+        $descriptions[] = get_string('completioncompletedattempts_desc', 'mod_mazeword');
+    }
+
+    return $descriptions;
+}
+
+/**
+ * Add the "Übersicht" (report) tab to the activity navigation.
+ *
+ * @param settings_navigation $settings The settings navigation object.
+ * @param navigation_node $mazewordnode The activity navigation node.
+ */
+function mazeword_extend_settings_navigation(settings_navigation $settings, navigation_node $mazewordnode): void {
+    global $PAGE;
+
+    if (has_capability('mod/mazeword:viewreport', $settings->get_page()->cm->context)) {
+        $url = new moodle_url('/mod/mazeword/report.php', ['id' => $settings->get_page()->cm->id]);
+        $mazewordnode->add(get_string('overview', 'mod_mazeword'), $url, navigation_node::TYPE_CUSTOM, null, 'mazewordreport');
+    }
 }
 
 /**

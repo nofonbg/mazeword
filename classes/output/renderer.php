@@ -43,10 +43,6 @@ class renderer extends \plugin_renderer_base {
 .mazeword-actions{text-align:center;margin-top:15px}
 .mazeword-reset-btn{padding:10px 30px;background-color:#c0392b;border:none;border-radius:8px;color:white;font-size:1rem;font-weight:bold;text-transform:uppercase;letter-spacing:1px;cursor:pointer;transition:opacity .2s}
 .mazeword-reset-btn:hover{opacity:.9}
-.mazeword-stats{margin-top:30px;padding:20px;background:#ecf0f1;border-radius:8px;max-width:500px;margin-left:auto;margin-right:auto}
-.mazeword-stats h3{margin-top:0;color:#2c3e50}
-.mazeword-stats table{width:100%}
-.mazeword-stats td{padding:5px 10px}
 @media(min-width:600px){.mazeword-controls{grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,70px)}.mazeword-cell{font-size:1rem}.mazeword-tracker-letter{width:35px;height:35px;line-height:35px;font-size:1rem}}
 </style>
 CSS;
@@ -77,21 +73,6 @@ CSS;
         $output .= '<button id="mazeword-reset-btn" class="btn mazeword-reset-btn">' .
                    get_string('neustart', 'mod_mazeword') . '</button>';
         $output .= '</div>';
-
-        if ($game->isteacher) {
-            $stats = $instance->get_statistics();
-            $output .= '<div class="mazeword-stats">';
-            $output .= '<h3>' . get_string('teacherview', 'mod_mazeword') . '</h3>';
-            $output .= '<table class="generaltable">';
-            $output .= '<tr><td>' . get_string('totalenrolled', 'mod_mazeword') .
-                       ':</td><td>' . $stats->total_enrolled . '</td></tr>';
-            $output .= '<tr><td>' . get_string('totalattempts', 'mod_mazeword') .
-                       ':</td><td>' . $stats->total_attempts . '</td></tr>';
-            $output .= '<tr><td>' . get_string('completedattempts', 'mod_mazeword') .
-                       ':</td><td>' . $stats->completed_attempts . '</td></tr>';
-            $output .= '</table>';
-            $output .= '</div>';
-        }
 
         $jsconfig = json_encode($config);
         $output .= <<<JS

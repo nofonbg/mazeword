@@ -10,6 +10,7 @@ $string['mazeword:view'] = 'View Maze Word activity';
 $string['mazeword:attempt'] = 'Attempt Maze Word activity';
 $string['mazeword:manageattempts'] = 'Manage Maze Word attempts';
 $string['mazeword:configure'] = 'Configure Maze Word activity';
+$string['mazeword:viewreport'] = 'View Maze Word report';
 
 // Form strings.
 $string['activityname'] = 'Activity name';
@@ -32,35 +33,26 @@ $string['wordmustdiffer'] = 'This word must be different from the solution word.
 $string['pluginadministration'] = 'Maze Word administration';
 $string['pluginheading'] = 'Maze Word Plugin';
 $string['modulename_help'] = 'Maze Word is an interactive labyrinth puzzle game where students navigate through a maze to find the path that spells out a solution word.';
-$string['studentview'] = 'Student View';
-$string['teacherview'] = 'Teacher View';
 $string['solutionpath'] = 'Solution path';
-$string['solutionpath_help'] = 'The path through the maze that spells out the solution word.';
-$string['distractorpaths'] = 'Distractor paths';
-$string['distractorpaths_help'] = 'Wrong paths in the maze that contain distractor words.';
-$string['mazegrid'] = 'Maze Grid';
-$string['start'] = 'Start';
-$string['goal'] = 'Goal';
-$string['startgame'] = 'Start Game';
 $string['neustart'] = 'Restart';
-$string['gamelost'] = 'Game Over!';
-$string['gamewon'] = 'Congratulations!';
-$string['solutionwas'] = 'The solution was: {$a}';
 $string['completed'] = 'Completed';
 $string['inprogress'] = 'In progress';
 $string['notattempted'] = 'Not attempted';
 $string['deleteallattempts'] = 'Delete all maze attempts';
-$string['totalenrolled'] = 'Total enrolled students';
-$string['totalattempts'] = 'Total attempts';
-$string['completedattempts'] = 'Completed attempts';
+
+// Report strings.
+$string['overview'] = 'Overview';
+$string['reportsummary'] = '{$a} completed of {$b} attempts ({$c} enrolled)';
+$string['status'] = 'Status';
+$string['attempts'] = 'Attempts';
+$string['successes'] = 'Successes';
 
 // Completion strings.
-$string['completiondetail:view'] = 'View the maze';
-$string['completiondetail:complete'] = 'Complete the maze';
+$string['completioncompletedattempts'] = 'Complete when the maze is completed';
+$string['completioncompletedattempts_desc'] = 'Complete when the user has completed the maze at least once.';
 
 // Event strings.
 $string['eventcoursemoduleviewed'] = 'Maze Word viewed';
-$string['eventattemptcreated'] = 'Maze Word attempt created';
 $string['eventattemptcompleted'] = 'Maze Word attempt completed';
 
 // Privacy strings.

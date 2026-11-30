@@ -25,6 +25,9 @@ class restore_mazeword_activity_structure_step extends restore_activity_structur
         $data->course = $this->get_courseid();
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
+        if (!isset($data->completioncompletedattempts)) {
+            $data->completioncompletedattempts = 0;
+        }
 
         $newid = $DB->insert_record('mazeword', $data);
         $this->set_mapping('mazeword', $oldid, $newid);
@@ -41,6 +44,9 @@ class restore_mazeword_activity_structure_step extends restore_activity_structur
         $data->userid = $this->get_mappingid('user', $data->userid);
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
+        if (!isset($data->completioncompletedattempts)) {
+            $data->completioncompletedattempts = 0;
+        }
         if (!empty($data->timecompleted)) {
             $data->timecompleted = $this->apply_date_offset($data->timecompleted);
         }

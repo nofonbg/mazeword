@@ -54,6 +54,62 @@ class mod_mazeword_mod_form extends moodleform_mod {
         $this->add_action_buttons();
     }
 
+    /**
+     * Add module-specific completion rules to the form.
+     *
+     * Part of the API defined by moodleform_mod.
+     *
+     * @return array Array of string IDs of added items, empty array if none
+     */
+    public function add_completion_rules() {
+        $mform = $this->_form;
+        $suffix = $this->get_suffix();
+
+        $completioncompletedattemptsel = 'completioncompletedattempts' . $suffix;
+        $mform->addElement(
+            'advcheckbox',
+            $completioncompletedattemptsel,
+            '',
+            get_string('completioncompletedattempts', 'mod_mazeword')
+        );
+        $mform->setType($completioncompletedattemptsel, PARAM_INT);
+        // Enable this completion rule by default.
+        $mform->setDefault($completioncompletedattemptsel, 1);
+
+        return [$completioncompletedattemptsel];
+    }
+
+    /**
+     * Called during validation. Indicates whether the module-specific completion
+     * rule is selected.
+     *
+     * @param array $data Input data (not yet validated)
+     * @return bool True if the rule is enabled, false if not
+     */
+    public function completion_rule_enabled($data) {
+        $suffix = $this->get_suffix();
+        return !empty($data['completioncompletedattempts' . $suffix]);
+    }
+
+    /**
+     * Allows module to modify the data returned by form get_data().
+     * This method is also called in the bulk activity completion form.
+     *
+     * @param stdClass $data the form data to be modified
+     */
+    public function data_postprocessing($data) {
+        parent::data_postprocessing($data);
+        $suffix = $this->get_suffix();
+
+        $completioncompletedattemptsel = 'completioncompletedattempts' . $suffix;
+        $completion = $data->{'completion' . $suffix} ?? 0;
+        $autocompletion = !empty($completion) && $completion == COMPLETION_TRACKING_AUTOMATIC;
+
+        if (empty($data->{$completioncompletedattemptsel}) || !$autocompletion) {
+            $data->{$completioncompletedattemptsel} = 0;
+        }
+    }
+
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
 

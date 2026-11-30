@@ -85,9 +85,6 @@ $PAGE->set_heading(format_string($course->fullname));
 $PAGE->set_context($context);
 $PAGE->add_body_class('mod_mazeword');
 
-// Check if user is teacher.
-$isteacher = has_capability('mod/mazeword:configure', $context);
-
 // Only users allowed to attempt may have an attempt record. Other users
 // (e.g. guests) get a read-only, non-persisted attempt so the game renders
 // without a phantom row in mazeword_attempts.
@@ -105,6 +102,6 @@ if ($canattempt) {
 echo $OUTPUT->header();
 
 $renderer = $PAGE->get_renderer('mod_mazeword');
-echo $renderer->render(new \mod_mazeword\output\game_view($mazeword, $attempt, $isteacher, $canattempt));
+echo $renderer->render(new \mod_mazeword\output\game_view($mazeword, $attempt, $canattempt));
 
 echo $OUTPUT->footer();

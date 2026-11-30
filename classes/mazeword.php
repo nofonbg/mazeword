@@ -95,31 +95,16 @@ class mazeword {
         $attempt->timecompleted = 0;
         $attempt->timemodified = time();
 
-        return $DB->update_record('mazeword_attempts', $attempt);
-    }
+        if (!$DB->update_record('mazeword_attempts', $attempt)) {
+            return false;
+        }
 
-    public function get_statistics(): \stdClass {
-        global $DB;
+        // The attempt is no longer completed, so the completion state must be
+        // re-evaluated (automatic completion re-computes from the rules).
+        $completion = new \completion_info($this->course);
+        $completion->update_state($this->cm, \COMPLETION_INCOMPLETE, $USER->id);
 
-        $stats = new \stdClass();
-
-        $stats->total_attempts = $DB->count_records('mazeword_attempts', [
-            'mazewordid' => $this->mazeword->id,
-        ]);
-
-        $stats->completed_attempts = $DB->count_records('mazeword_attempts', [
-            'mazewordid' => $this->mazeword->id,
-            'completed' => 1,
-        ]);
-
-        $stats->total_enrolled = $DB->count_records_sql(
-            "SELECT COUNT(DISTINCT ue.userid) FROM {user_enrolments} ue
-             JOIN {enrol} e ON e.id = ue.enrolid
-             WHERE e.courseid = ?",
-            [$this->course->id]
-        );
-
-        return $stats;
+        return true;
     }
 
     public function get_game_config(): array {

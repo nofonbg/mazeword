@@ -73,5 +73,17 @@ function xmldb_mazeword_upgrade($oldversion, $module = null) {
         upgrade_mod_savepoint(true, 2026112912, 'mazeword');
     }
 
+    if ($oldversion < 2026113000) {
+        // New custom completion rule: "completed attempts" (at least one
+        // successful completion). Stored as an int flag on the mazeword table.
+        $table = new xmldb_table('mazeword');
+        $field = new xmldb_field('completioncompletedattempts', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'mazesize');
+        if (!$DB->get_manager()->field_exists($table, $field->get_name())) {
+            $DB->get_manager()->add_field($table, $field);
+        }
+
+        upgrade_mod_savepoint(true, 2026113000, 'mazeword');
+    }
+
     return true;
 }

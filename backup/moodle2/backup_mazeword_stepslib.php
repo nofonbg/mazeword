@@ -10,7 +10,7 @@ class backup_mazeword_activity_structure_step extends backup_activity_structure_
         $mazeword = new backup_nested_element('mazeword', ['id'], [
             'course', 'name', 'intro', 'introformat',
             'solutionword', 'wrongword1', 'wrongword2', 'wrongword3',
-            'mazesize', 'timecreated', 'timemodified',
+            'mazesize', 'completioncompletedattempts', 'timecreated', 'timemodified',
         ]);
 
         $attempts = new backup_nested_element('attempts');
