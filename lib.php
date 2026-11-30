@@ -26,16 +26,6 @@ function mazeword_supports($feature): mixed {
 }
 
 /**
- * Upgrade function.
- *
- * @param int $oldversion The version we are upgrading from.
- * @return bool Always returns true.
- */
-function xmldb_mazeword_upgrade($oldversion) {
-    return true;
-}
-
-/**
  * Add activity instance to database.
  *
  * @param object $data - Form data.

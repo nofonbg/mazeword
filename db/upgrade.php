@@ -20,10 +20,10 @@ defined('MOODLE_INTERNAL') || die();
  * Upgrade step for mod_mazeword.
  *
  * @param int $oldversion The version we are upgrading from.
- * @param core_progress $progress Progress bar.
+ * @param stdClass|null $module The module definition (unused).
  * @return bool
  */
-function mod_mazeword_upgrade($oldversion, $progress) {
+function xmldb_mazeword_upgrade($oldversion, $module = null) {
     global $DB;
 
     if ($oldversion < 2026080911) {
@@ -44,6 +44,33 @@ function mod_mazeword_upgrade($oldversion, $progress) {
         $DB->delete_records('mazeword_attempts');
 
         upgrade_mod_savepoint(true, 2026080911, 'mazeword');
+    }
+
+    if ($oldversion < 2026112911) {
+        // The attempt capability was granted to the editingteacher and manager
+        // archetypes. Moodle does not re-apply archetype changes to existing
+        // capabilities during upgrades, so the grants are assigned explicitly.
+        $systemcontext = context_system::instance();
+        foreach (['editingteacher', 'manager'] as $archetype) {
+            foreach (get_archetype_roles($archetype) as $role) {
+                assign_capability('mod/mazeword:attempt', CAP_ALLOW, $role->id, $systemcontext->id);
+            }
+        }
+
+        upgrade_mod_savepoint(true, 2026112911, 'mazeword');
+    }
+
+    if ($oldversion < 2026112912) {
+        // The per-move game state columns are no longer kept: the attempt only
+        // records whether the game was completed (and when).
+        $table = new xmldb_table('mazeword_attempts');
+        foreach (['playerx', 'playery', 'visitedcells', 'solutionvisited', 'clearedcells', 'collectedletters', 'movetrail'] as $fieldname) {
+            if ($DB->get_manager()->field_exists($table, $fieldname)) {
+                $DB->get_manager()->drop_field($table, new xmldb_field($fieldname));
+            }
+        }
+
+        upgrade_mod_savepoint(true, 2026112912, 'mazeword');
     }
 
     return true;

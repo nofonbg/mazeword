@@ -12,18 +12,12 @@ define(['jquery'], function($) {
      * Initialize the maze game.
      *
      * @param {string} configJson - JSON configuration string.
-     * @param {number} savedX - Saved player X position.
-     * @param {number} savedY - Saved player Y position.
-     * @param {string} visitedJson - JSON string of visited cells.
-     * @param {string} solutionJson - JSON string of visited solution cells.
      * @param {boolean} completed - Whether the game was completed.
      */
-    function init(configJson, savedX, savedY, visitedJson, solutionJson, completed) {
+    function init(configJson, completed) {
         const config = JSON.parse(configJson);
-        const visitedCells = JSON.parse(visitedJson || '[]');
-        const solutionVisited = JSON.parse(solutionJson || '[]');
 
-        game = new MazeGame(config, savedX, savedY, visitedCells, solutionVisited, completed);
+        game = new MazeGame(config, completed);
     }
 
     /**
@@ -43,7 +37,7 @@ define(['jquery'], function($) {
      * MazeGame class - handles all game logic.
      */
     class MazeGame {
-        constructor(config, savedX, savedY, visitedCells, solutionVisited, completed) {
+        constructor(config, completed) {
             this.config = config;
             this.size = normalizeSize(config.mazesize);
             this.solutionWord = config.solutionword;
@@ -55,23 +49,14 @@ define(['jquery'], function($) {
             this.grid = [];
             this.charGrid = [];
             this.solutionWordCells = new Set();
-            this.visitedSolutionSet = new Set(solutionVisited);
-            this.visitedCellsSet = new Set(visitedCells);
+            this.visitedSolutionSet = new Set();
 
-            // Start cell: first room inside the border (0,0 used to be the start
-            // before the border was closed). Treat legacy (0,0) as (1,1).
+            // Start cell: first room inside the border walls.
             this.startPos = { x: 1, y: 1 };
-            let startX = parseInt(savedX, 10);
-            let startY = parseInt(savedY, 10);
-            if (!startX && !startY) {
-                startX = this.startPos.x;
-                startY = this.startPos.y;
-            }
-
-            this.playerPos = { x: startX, y: startY };
+            this.playerPos = { x: this.startPos.x, y: this.startPos.y };
             this.goalPos = { x: this.size - 2, y: this.size - 2 };
             this.isGameOver = completed;
-            this.isFirstMove = !completed && startX === this.startPos.x && startY === this.startPos.y;
+            this.isFirstMove = !completed;
 
             this.gridElement = $('#mazeword-grid');
             this.containerElement = $('#mazeword-container');
@@ -81,6 +66,8 @@ define(['jquery'], function($) {
             this.particles = [];
             this.cellSize = 0;
             this.cellFontSize = 16;
+            // Whether this user may attempt (has a persisted attempt record).
+            this.canattempt = config.canattempt !== false;
 
             this.setupEventListeners();
             this.initGame();
@@ -146,16 +133,6 @@ define(['jquery'], function($) {
             this.generateMaze();
             this.addExtraDeadEnds();
 
-            // A saved position from an older layout may sit on a wall (or outside
-            // the grid) of the regenerated maze - fall back to the start cell,
-            // otherwise no solution path could be found.
-            const px = this.playerPos.x;
-            const py = this.playerPos.y;
-            if (py < 0 || py >= this.size || px < 0 || px >= this.size ||
-                    this.grid[py][px] !== 1) {
-                this.playerPos = { x: this.startPos.x, y: this.startPos.y };
-            }
-
             // Find solution path.
             const solutionPath = this.findPath(this.playerPos, this.goalPos);
 
@@ -164,9 +141,6 @@ define(['jquery'], function($) {
 
             // Place words.
             this.placeWords(solutionPath, branches);
-
-            // Restore visited cells for non-solution cells.
-            this.restoreVisitedCells();
 
             // Render.
             this.applyLayout();
@@ -187,9 +161,10 @@ define(['jquery'], function($) {
         }
 
         resetGame() {
+            if (!this.canattempt) return;
             const self = this;
             $.ajax({
-                url: '/mod/mazeword/view.php',
+                url: self.config.wwwroot + '/mod/mazeword/view.php',
                 type: 'POST',
                 data: {
                     action: 'reset',
@@ -199,7 +174,6 @@ define(['jquery'], function($) {
                 dataType: 'json',
                 success: function() {
                     self.visitedSolutionSet = new Set();
-                    self.visitedCellsSet = new Set();
                     self.playerPos = { x: self.startPos.x, y: self.startPos.y };
                     self.isGameOver = false;
                     self.isFirstMove = true;
@@ -408,16 +382,6 @@ define(['jquery'], function($) {
             }
         }
 
-        restoreVisitedCells() {
-            // Restore non-solution visited cells.
-            for (const key of this.visitedCellsSet) {
-                const [x, y] = key.split(',').map(Number);
-                if (!this.solutionWordCells.has(key)) {
-                    // These cells were visited but not solution cells.
-                }
-            }
-        }
-
         /**
          * Size the maze explicitly so that
          *  - every cell is an exact square (same track size for rows and columns) and
@@ -486,17 +450,17 @@ define(['jquery'], function($) {
 
             for (let y = 0; y < this.size; y++) {
                 for (let x = 0; x < this.size; x++) {
-                    const cell = $('<div>').addClass('cell');
+                    const cell = $('<div>').addClass('mazeword-cell');
                     cell.css('font-size', this.cellFontSize + 'px');
 
                     if (this.grid[y][x] === 0) {
-                        cell.addClass('wall');
+                        cell.addClass('mazeword-wall');
                     } else {
                         const char = this.charGrid[y][x];
                         cell.text(char);
 
-                        if (x === this.startPos.x && y === this.startPos.y) cell.addClass('start');
-                        if (x === this.goalPos.x && y === this.goalPos.y) cell.addClass('goal');
+                        if (x === this.startPos.x && y === this.startPos.y) cell.addClass('mazeword-start');
+                        if (x === this.goalPos.x && y === this.goalPos.y) cell.addClass('mazeword-goal');
 
                         if (this.visitedSolutionSet.has(`${x},${y}`)) {
                             cell.css('color', '#c0392b');
@@ -505,7 +469,7 @@ define(['jquery'], function($) {
                         }
 
                         if (x === this.playerPos.x && y === this.playerPos.y) {
-                            cell.addClass('player');
+                            cell.addClass('mazeword-player');
                         }
                     }
 
@@ -525,9 +489,8 @@ define(['jquery'], function($) {
                     this.playerPos.x = newX;
                     this.playerPos.y = newY;
 
-                    // Track visited cells.
+                    // Track visited solution cells.
                     const key = `${newX},${newY}`;
-                    this.visitedCellsSet.add(key);
 
                     if (this.solutionWordCells.has(key)) {
                         this.visitedSolutionSet.add(key);
@@ -577,20 +540,15 @@ define(['jquery'], function($) {
         }
 
         saveState() {
-            const visitedArray = Array.from(this.visitedCellsSet);
-            const solutionArray = Array.from(this.visitedSolutionSet);
+            if (!this.canattempt) return;
 
             $.ajax({
-                url: '/mod/mazeword/view.php',
+                url: this.config.wwwroot + '/mod/mazeword/view.php',
                 type: 'POST',
                 data: {
                     action: 'save_state',
                     id: this.cmid,
                     sesskey: this.sesskey,
-                    playerx: this.playerPos.x,
-                    playery: this.playerPos.y,
-                    visitedcells: JSON.stringify(visitedArray),
-                    solutionvisited: JSON.stringify(solutionArray),
                     completed: this.isGameOver ? 1 : 0
                 },
                 dataType: 'json',

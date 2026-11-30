@@ -28,10 +28,6 @@ class provider implements
             [
                 'userid' => 'privacy:metadata:mazeword_attempts:userid',
                 'completed' => 'privacy:metadata:mazeword_attempts:completed',
-                'playerx' => 'privacy:metadata:mazeword_attempts:playerx',
-                'playery' => 'privacy:metadata:mazeword_attempts:playery',
-                'visitedcells' => 'privacy:metadata:mazeword_attempts:visitedcells',
-                'solutionvisited' => 'privacy:metadata:mazeword_attempts:solutionvisited',
             ],
             'privacy:metadata:mazeword_attempts'
         );

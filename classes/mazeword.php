@@ -33,14 +33,6 @@ class mazeword {
             $attempt = new \stdClass();
             $attempt->mazewordid = $this->mazeword->id;
             $attempt->userid = $userid;
-            // Start cell = first room inside the border walls.
-            $attempt->playerx = 1;
-            $attempt->playery = 1;
-            $attempt->visitedcells = json_encode([]);
-            $attempt->solutionvisited = json_encode([]);
-            $attempt->clearedcells = json_encode([]);
-            $attempt->collectedletters = json_encode([]);
-            $attempt->movetrail = json_encode([]);
             $attempt->completed = 0;
             $attempt->completionsource = 0;
             $attempt->timecreated = time();
@@ -51,16 +43,7 @@ class mazeword {
         return $attempt;
     }
 
-    public function save_state(
-        int $playerx,
-        int $playery,
-        array $visitedcells,
-        array $solutionvisited,
-        bool $completed = false,
-        array $clearedcells = [],
-        array $collectedletters = [],
-        array $movetrail = []
-    ): bool {
+    public function save_state(bool $completed = false): bool {
         global $DB, $USER;
 
         $attempt = $DB->get_record('mazeword_attempts', [
@@ -72,13 +55,6 @@ class mazeword {
             return false;
         }
 
-        $attempt->playerx = $playerx;
-        $attempt->playery = $playery;
-        $attempt->visitedcells = json_encode($visitedcells);
-        $attempt->solutionvisited = json_encode($solutionvisited);
-        $attempt->clearedcells = json_encode($clearedcells);
-        $attempt->collectedletters = json_encode($collectedletters);
-        $attempt->movetrail = json_encode($movetrail);
         $attempt->timemodified = time();
 
         if ($completed && !$attempt->completed) {
@@ -115,13 +91,6 @@ class mazeword {
             return false;
         }
 
-        $attempt->playerx = 1;
-        $attempt->playery = 1;
-        $attempt->visitedcells = json_encode([]);
-        $attempt->solutionvisited = json_encode([]);
-        $attempt->clearedcells = json_encode([]);
-        $attempt->collectedletters = json_encode([]);
-        $attempt->movetrail = json_encode([]);
         $attempt->completed = 0;
         $attempt->timecompleted = 0;
         $attempt->timemodified = time();
@@ -154,6 +123,7 @@ class mazeword {
     }
 
     public function get_game_config(): array {
+        global $CFG;
         $mazesize = (int) $this->mazeword->mazesize;
         if ($mazesize % 2 === 0) {
             // The maze needs an odd grid: rooms sit on odd coordinates and the
@@ -171,6 +141,7 @@ class mazeword {
             'instanceid' => $this->mazeword->id,
             'cmid' => $this->cm->id,
             'sesskey' => sesskey(),
+            'wwwroot' => $CFG->wwwroot,
         ];
     }
 }

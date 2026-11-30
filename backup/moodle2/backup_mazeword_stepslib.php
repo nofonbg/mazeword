@@ -15,10 +15,7 @@ class backup_mazeword_activity_structure_step extends backup_activity_structure_
 
         $attempts = new backup_nested_element('attempts');
         $attempt = new backup_nested_element('attempt', ['id'], [
-            'userid', 'playerx', 'playery',
-            'visitedcells', 'solutionvisited', 'clearedcells',
-            'collectedletters', 'movetrail',
-            'completed', 'completionsource',
+            'userid', 'completed', 'completionsource',
             'timecreated', 'timemodified', 'timecompleted',
         ]);
 

@@ -11,12 +11,9 @@ class renderer extends \plugin_renderer_base {
         $instance = $game->instance;
         $mazeword = $instance->mazeword;
         $config = $instance->get_game_config();
-
-        $visitedcells = isset($game->attempt->visitedcells) ? $game->attempt->visitedcells : '[]';
-        $solutionvisited = isset($game->attempt->solutionvisited) ? $game->attempt->solutionvisited : '[]';
-        $clearedcells = isset($game->attempt->clearedcells) ? $game->attempt->clearedcells : '[]';
-        $collectedletters = isset($game->attempt->collectedletters) ? $game->attempt->collectedletters : '[]';
-        $movetrail = isset($game->attempt->movetrail) ? $game->attempt->movetrail : '[]';
+        // Whether the current user may attempt (and therefore has a persisted
+        // attempt record). False for read-only viewers (e.g. guests).
+        $config['canattempt'] = $game->canattempt;
 
         $output = '';
 
@@ -26,11 +23,11 @@ class renderer extends \plugin_renderer_base {
 .mazeword-container{position:relative;padding:10px;background:#34495e;border-radius:8px;box-shadow:0 10px 20px rgba(0,0,0,.3);display:flex;justify-content:center;align-items:center;margin:20px auto;width:max-content;max-width:100%}
 .mazeword-grid{display:grid;grid-template-columns:repeat({$ms},30px);grid-template-rows:repeat({$ms},30px);gap:1px;background-color:#1a252f;width:max-content;max-width:100%;border:2px solid #1a252f;z-index:1}
 .mazeword-firework-canvas{position:absolute;top:10px;left:10px;width:100%;height:100%;max-width:none;max-height:none;pointer-events:none;z-index:20}
-.cell{width:100%;height:100%;background-color:#ecf0f1;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:.8rem;color:#2c3e50;user-select:none;position:relative}
-.wall{background-color:#1a252f;color:transparent}
-.start{background-color:#27ae60;color:white}
-.goal{background-color:#c0392b;color:white}
-.player{background-color:rgba(41,128,185,.7);color:white;border-radius:4px;z-index:10}
+.mazeword-cell{width:100%;height:100%;background-color:#ecf0f1;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:.8rem;color:#2c3e50;user-select:none;position:relative}
+.mazeword-wall{background-color:#1a252f;color:transparent}
+.mazeword-start{background-color:#27ae60;color:white}
+.mazeword-goal{background-color:#c0392b;color:white}
+.mazeword-player{background-color:rgba(41,128,185,.7);color:white;border-radius:4px;z-index:10}
 .mazeword-solution-tracker{text-align:center;margin:15px 0;padding:10px;background:#34495e;border-radius:8px;color:#ecf0f1}
 .mazeword-tracker-label{font-weight:bold;margin-right:10px}
 .mazeword-tracker-letter{display:inline-block;width:28px;height:28px;line-height:28px;margin:0 2px;background:#ecf0f1;color:#2c3e50;border-radius:4px;font-weight:bold;font-size:.9rem;transition:background-color .3s,color .3s}
@@ -50,7 +47,7 @@ class renderer extends \plugin_renderer_base {
 .mazeword-stats h3{margin-top:0;color:#2c3e50}
 .mazeword-stats table{width:100%}
 .mazeword-stats td{padding:5px 10px}
-@media(min-width:600px){.mazeword-controls{grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,70px)}.cell{font-size:1rem}.mazeword-tracker-letter{width:35px;height:35px;line-height:35px;font-size:1rem}}
+@media(min-width:600px){.mazeword-controls{grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,70px)}.mazeword-cell{font-size:1rem}.mazeword-tracker-letter{width:35px;height:35px;line-height:35px;font-size:1rem}}
 </style>
 CSS;
 
@@ -101,18 +98,11 @@ CSS;
 <script>
 (function() {
     var config = {$jsconfig};
-    var savedX = {$game->attempt->playerx};
-    var savedY = {$game->attempt->playery};
-    var visitedJson = '{$visitedcells}';
-    var solutionJson = '{$solutionvisited}';
-    var clearedJson = '{$clearedcells}';
-    var collectedJson = '{$collectedletters}';
-    var trailJson = '{$movetrail}';
     var completed = {$game->attempt->completed};
 
     var game = null;
 
-    function MazeGame(config, savedX, savedY, visitedCells, solutionVisited, clearedCells, collectedLetters, moveTrail, isCompleted) {
+    function MazeGame(config, isCompleted) {
         this.config = config;
         this.size = normalizeSize(config.mazesize);
         this.solutionWord = config.solutionword;
@@ -123,28 +113,16 @@ CSS;
         this.charGrid = [];
         this.solutionWordCells = {};
         this.visitedSolutionSet = {};
-        this.visitedCellsSet = {};
         this.collectedLetters = [];
         this.clearedCells = {};
         this.moveTrail = [];
-        var i;
-        for (i = 0; i < solutionVisited.length; i++) this.visitedSolutionSet[solutionVisited[i]] = true;
-        for (i = 0; i < visitedCells.length; i++) this.visitedCellsSet[visitedCells[i]] = true;
-        for (i = 0; i < clearedCells.length; i++) this.clearedCells[clearedCells[i]] = true;
-        for (i = 0; i < collectedLetters.length; i++) this.collectedLetters.push(collectedLetters[i]);
-        // Start cell is the first room inside the border; (0,0) is a legacy start.
+        // Start cell is the first room inside the border walls.
         this.startPos = {x: 1, y: 1};
-        var startX = parseInt(savedX, 10);
-        var startY = parseInt(savedY, 10);
-        if (!startX && !startY) {
-            startX = this.startPos.x;
-            startY = this.startPos.y;
-        }
-        this.playerPos = {x: startX, y: startY};
-        this.moveTrail = moveTrail.length > 0 ? moveTrail : [{x: startX, y: startY}];
+        this.playerPos = {x: this.startPos.x, y: this.startPos.y};
+        this.moveTrail = [{x: this.startPos.x, y: this.startPos.y}];
         this.goalPos = {x: this.size - 2, y: this.size - 2};
         this.isGameOver = isCompleted;
-        this.isFirstMove = !isCompleted && startX === this.startPos.x && startY === this.startPos.y;
+        this.isFirstMove = !isCompleted;
         this.gridElement = document.getElementById('mazeword-grid');
         this.containerElement = document.getElementById('mazeword-container');
         this.statusElement = document.getElementById('mazeword-status');
@@ -153,6 +131,8 @@ CSS;
         this.particles = [];
         this.cellSize = 0;
         this.cellFontSize = 16;
+        // Whether this user may attempt (has a persisted attempt record).
+        this.canattempt = config.canattempt !== false;
         this.initGame();
     }
 
@@ -166,28 +146,9 @@ CSS;
     MazeGame.prototype.initGame = function() {
         this.generateMaze();
         this.addExtraDeadEnds();
-        // A saved position of an older layout may sit on a wall of the
-        // regenerated maze - without a valid start there is no solution path.
-        var px = this.playerPos.x, py = this.playerPos.y;
-        if (py < 0 || py >= this.size || px < 0 || px >= this.size || this.grid[py][px] !== 1) {
-            this.playerPos = {x: this.startPos.x, y: this.startPos.y};
-        }
         var solutionPath = this.findPath(this.playerPos, this.goalPos);
         var branches = this.findBranches(solutionPath);
         this.placeWords(solutionPath, branches);
-        for (var k in this.clearedCells) {
-            var parts = k.split(',');
-            var cx = parseInt(parts[0]), cy = parseInt(parts[1]);
-            if (this.charGrid[cy] && this.charGrid[cy][cx] !== undefined) {
-                this.charGrid[cy][cx] = '';
-            }
-        }
-        for (var c = 0; c < this.collectedLetters.length; c++) {
-            var cl = this.collectedLetters[c];
-            if (this.charGrid[cl.y] && this.charGrid[cl.y][cl.x] !== undefined) {
-                this.charGrid[cl.y][cl.x] = '';
-            }
-        }
         this.applyLayout();
         this.render();
         this.updateSolutionTracker();
@@ -423,16 +384,16 @@ CSS;
         for (var y = 0; y < this.size; y++) {
             for (var x = 0; x < this.size; x++) {
                 var cell = document.createElement('div');
-                cell.className = 'cell';
+                cell.className = 'mazeword-cell';
                 cell.style.fontSize = this.cellFontSize + 'px';
                 if (this.grid[y][x] === 0) {
-                    cell.className += ' wall';
+                    cell.className += ' mazeword-wall';
                 } else {
                     cell.textContent = this.charGrid[y][x];
-                    if (x === this.startPos.x && y === this.startPos.y) cell.className += ' start';
-                    if (x === this.goalPos.x && y === this.goalPos.y) cell.className += ' goal';
+                    if (x === this.startPos.x && y === this.startPos.y) cell.className += ' mazeword-start';
+                    if (x === this.goalPos.x && y === this.goalPos.y) cell.className += ' mazeword-goal';
                     if (x === this.playerPos.x && y === this.playerPos.y) {
-                        cell.className += ' player';
+                        cell.className += ' mazeword-player';
                     }
                 }
                 this.gridElement.appendChild(cell);
@@ -447,7 +408,7 @@ CSS;
                 if (trailIdx >= 0 && trailIdx < trailLen) {
                     var pos = this.moveTrail[trailIdx];
                     var cellIdx = pos.y * this.size + pos.x;
-                    if (cells[cellIdx] && !cells[cellIdx].classList.contains('player')) {
+                    if (cells[cellIdx] && !cells[cellIdx].classList.contains('mazeword-player')) {
                         cells[cellIdx].textContent = this.collectedLetters[c].char;
                         cells[cellIdx].style.color = '#c0392b';
                         cells[cellIdx].style.fontWeight = 'bold';
@@ -503,45 +464,44 @@ CSS;
     };
 
     MazeGame.prototype.saveState = function() {
+        if (!this.canattempt) return;
         var self = this;
-        var visited = [];
-        for (var k in this.visitedCellsSet) visited.push(k);
-        var solution = [];
-        for (var sk in this.visitedSolutionSet) solution.push(sk);
-        var cleared = [];
-        for (var ck in this.clearedCells) cleared.push(ck);
-        var collected = [];
-        for (var ci = 0; ci < this.collectedLetters.length; ci++) {
-            collected.push({x: this.collectedLetters[ci].x, y: this.collectedLetters[ci].y, char: this.collectedLetters[ci].char, idx: this.collectedLetters[ci].idx});
-        }
-        var trail = [];
-        for (var ti = 0; ti < this.moveTrail.length; ti++) {
-            trail.push({x: this.moveTrail[ti].x, y: this.moveTrail[ti].y});
-        }
         var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/mod/mazeword/view.php', true);
+        xhr.open('POST', config.wwwroot + '/mod/mazeword/view.php', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
-        xhr.send('action=save_state&id=' + self.cmid + '&sesskey=' + encodeURIComponent(self.sesskey) + '&playerx=' + self.playerPos.x + '&playery=' + self.playerPos.y + '&visitedcells=' + encodeURIComponent(JSON.stringify(visited)) + '&solutionvisited=' + encodeURIComponent(JSON.stringify(solution)) + '&completed=' + (self.isGameOver ? 1 : 0) + '&clearedcells=' + encodeURIComponent(JSON.stringify(cleared)) + '&collectedletters=' + encodeURIComponent(JSON.stringify(collected)) + '&movetrail=' + encodeURIComponent(JSON.stringify(trail)));
+        xhr.onreadystatechange = function() {
+            if (xhr.readyState !== 4) return;
+            // A failed save means the attempt is NOT recorded in the database.
+            if (xhr.status !== 200) {
+                self.statusElement.textContent = 'Speichern fehlgeschlagen – der Versuch wurde nicht gespeichert.';
+                self.statusElement.style.color = '#e74c3c';
+            }
+        };
+        xhr.send('action=save_state&id=' + self.cmid + '&sesskey=' + encodeURIComponent(self.sesskey) + '&completed=' + (self.isGameOver ? 1 : 0));
     };
 
     MazeGame.prototype.resetGame = function() {
+        if (!this.canattempt) return;
         var self = this;
         var xhr = new XMLHttpRequest();
-        xhr.open('POST', '/mod/mazeword/view.php', true);
+        xhr.open('POST', config.wwwroot + '/mod/mazeword/view.php', true);
         xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded');
         xhr.onreadystatechange = function() {
-            if (xhr.readyState === 4) {
-                self.visitedSolutionSet = {};
-                self.visitedCellsSet = {};
-                self.collectedLetters = [];
-                self.clearedCells = {};
-                self.moveTrail = [{x: self.startPos.x, y: self.startPos.y}];
-                self.playerPos = {x: self.startPos.x, y: self.startPos.y};
-                self.isGameOver = false;
-                self.isFirstMove = true;
-                self.particles = [];
-                self.initGame();
+            if (xhr.readyState !== 4) return;
+            if (xhr.status !== 200) {
+                self.statusElement.textContent = 'Zurücksetzen fehlgeschlagen – der Versuch wurde nicht zurückgesetzt.';
+                self.statusElement.style.color = '#e74c3c';
+                return;
             }
+            self.visitedSolutionSet = {};
+            self.collectedLetters = [];
+            self.clearedCells = {};
+            self.moveTrail = [{x: self.startPos.x, y: self.startPos.y}];
+            self.playerPos = {x: self.startPos.x, y: self.startPos.y};
+            self.isGameOver = false;
+            self.isFirstMove = true;
+            self.particles = [];
+            self.initGame();
         };
         xhr.send('action=reset&id=' + self.cmid + '&sesskey=' + encodeURIComponent(self.sesskey));
     };
@@ -609,7 +569,7 @@ CSS;
         }
     };
 
-    game = new MazeGame(config, savedX, savedY, JSON.parse(visitedJson||'[]'), JSON.parse(solutionJson||'[]'), JSON.parse(clearedJson||'[]'), JSON.parse(collectedJson||'[]'), JSON.parse(trailJson||'[]'), !!completed);
+    game = new MazeGame(config, !!completed);
 
     document.addEventListener('keydown', function(e) {
         if (!game || game.isGameOver) return;
@@ -625,7 +585,11 @@ CSS;
     document.querySelector('.mazeword-btn-left').addEventListener('click', function(e) { e.preventDefault(); if (!game.isGameOver) game.move(-1, 0); });
     document.querySelector('.mazeword-btn-down').addEventListener('click', function(e) { e.preventDefault(); if (!game.isGameOver) game.move(0, 1); });
     document.querySelector('.mazeword-btn-right').addEventListener('click', function(e) { e.preventDefault(); if (!game.isGameOver) game.move(1, 0); });
-    document.getElementById('mazeword-reset-btn').addEventListener('click', function(e) { e.preventDefault(); game.resetGame(); });
+    var resetBtn = document.getElementById('mazeword-reset-btn');
+    if (game && !game.canattempt) {
+        resetBtn.style.display = 'none';
+    }
+    resetBtn.addEventListener('click', function(e) { e.preventDefault(); game.resetGame(); });
     window.addEventListener('resize', function() { if (game) game.applyLayout(); });
 
 })();

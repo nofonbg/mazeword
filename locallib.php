@@ -5,14 +5,10 @@ defined('MOODLE_INTERNAL') || die();
  * Save the maze game state via AJAX.
  *
  * @param int $cmid - Course module ID.
- * @param int $playerx - Player X position.
- * @param int $playery - Player Y position.
- * @param string $visitedcells - JSON string of visited cells.
- * @param string $solutionvisited - JSON string of visited solution cells.
  * @param bool $completed - Whether the game is completed.
  * @return object - Response object with success flag.
  */
-function mazeword_save_state($cmid, $playerx, $playery, $visitedcells, $solutionvisited, $completed = false) {
+function mazeword_save_state($cmid, $completed = false) {
     global $DB, $USER;
 
     $cm = get_coursemodule_from_id('mazeword', $cmid);
@@ -30,16 +26,7 @@ function mazeword_save_state($cmid, $playerx, $playery, $visitedcells, $solution
 
     $mazeword = new \mod_mazeword\mazeword($cm, $DB->get_record('course', ['id' => $cm->course]), $mazewordrecord);
 
-    $visitedcellsarr = json_decode($visitedcells, true) ?? [];
-    $solutionvisitedarr = json_decode($solutionvisited, true) ?? [];
-
-    $result = $mazeword->save_state(
-        $playerx,
-        $playery,
-        $visitedcellsarr,
-        $solutionvisitedarr,
-        $completed
-    );
+    $result = $mazeword->save_state($completed);
 
     return (object) ['success' => $result];
 }

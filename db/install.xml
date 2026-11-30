@@ -30,13 +30,6 @@
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="mazewordid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
-        <FIELD NAME="playerx" TYPE="int" LENGTH="4" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
-        <FIELD NAME="playery" TYPE="int" LENGTH="4" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
-        <FIELD NAME="visitedcells" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="solutionvisited" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="clearedcells" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="collectedletters" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
-        <FIELD NAME="movetrail" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="completed" TYPE="int" LENGTH="2" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
         <FIELD NAME="completionsource" TYPE="int" LENGTH="2" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" DEFAULT="0"/>

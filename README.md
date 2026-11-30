@@ -161,8 +161,8 @@ mod/mazeword/
 ### Backup/Restore
 
 Unterstützt vollständiges Backup und Restore inklusive:
-- Aktivitätsinstanz (Loesungswort, Falschwoerter, Laabyrinth-Groesse)
-- Schüler-Versuche (Position, gesammelte Buchstaben, Spielstand)
+- Aktivitätsinstanz (Loesungswort, Falschwoerter, Labyrinth-Groesse)
+- Schüler-Versuche
 - Dateien (Intro-Beschreibung)
 - User-Mapping bei Kursübertrag
 
@@ -173,25 +173,3 @@ GPLv3 oder später
 ## Autor
 
 Norbert Forster
-
-## Changelog
-
-### Version 1.2 (2026-11-23)
-- Überlauf Spielfeld korrigiert
-- Randspalte und -zeile korrigiert
-- todo: Hinweis auf Spielfeldgröße bei langen Lösungswörtern
-
-### Version 1.1 (2026-08-09)
-- Umlaute (Ä, Ö, Ü als Großbuchstaben) unterstützt, ß wird zu SS konvertiert
-- Backup/Restore-Funktionalität hinzugefügt
-- CSS inline im Renderer (kein externer Import noetig)
-- DSGVO-konforme Datenverarbeitung
-- Verschiedene Bugfixes
-
-### Version 1.0 (2026-08-09)
-- Initiale Version
-- Dynamisches Labyrinth mit Loesungswort
-- Wurm-Effekt für gesammelte Buchstaben
-- Tastatur- und Button-Steürung
-- Automatische Spielstandspeicherung
-- Lehrer-Statistik

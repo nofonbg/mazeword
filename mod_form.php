@@ -74,6 +74,28 @@ class mod_mazeword_mod_form extends moodleform_mod {
             }
         }
 
+        // A solution word longer than the shortest possible solution path of the
+        // chosen maze size would be silently truncated by the maze generator.
+        // The shortest path between the start cell (1,1) and the goal cell
+        // (size-2, size-2) has length 2*size - 5 (Manhattan distance + 1 cell).
+        $wordLen = mb_strlen($sol);
+        if (!empty($sol) && $wordLen >= 3 && $wordLen <= 30 && preg_match('/^[A-ZÄÖÜ]+$/', $sol)) {
+            $size = (int) ($data['mazesize'] ?? 21);
+            $minPath = 2 * $size - 5;
+            if ($wordLen > $minPath) {
+                $needed = null;
+                foreach ([11, 15, 21, 25, 31] as $candidate) {
+                    if (2 * $candidate - 5 >= $wordLen) {
+                        $needed = $candidate;
+                        break;
+                    }
+                }
+                if ($needed !== null) {
+                    $errors['solutionword'] = get_string('wordtoolongforsize', 'mod_mazeword', [$wordLen, $size, $needed]);
+                }
+            }
+        }
+
         foreach (['wrongword1', 'wrongword2', 'wrongword3'] as $field) {
             if (!empty($data[$field])) {
                 if (mb_strlen($data[$field]) < 3) {

@@ -40,31 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'save_state') {
         require_capability('mod/mazeword:attempt', $context);
 
-        $playerx = isset($_POST['playerx']) ? (int) $_POST['playerx'] : 0;
-        $playery = isset($_POST['playery']) ? (int) $_POST['playery'] : 0;
-        $visitedcells = isset($_POST['visitedcells']) ? $_POST['visitedcells'] : '[]';
-        $solutionvisited = isset($_POST['solutionvisited']) ? $_POST['solutionvisited'] : '[]';
         $completed = isset($_POST['completed']) ? (int) $_POST['completed'] : 0;
-        $clearedcells = isset($_POST['clearedcells']) ? $_POST['clearedcells'] : '[]';
-        $collectedletters = isset($_POST['collectedletters']) ? $_POST['collectedletters'] : '[]';
-        $movetrail = isset($_POST['movetrail']) ? $_POST['movetrail'] : '[]';
 
-        $visitedcellsarr = json_decode($visitedcells, true) ?? [];
-        $solutionvisitedarr = json_decode($solutionvisited, true) ?? [];
-        $clearedcellsarr = json_decode($clearedcells, true) ?? [];
-        $collectedlettersarr = json_decode($collectedletters, true) ?? [];
-        $movetrailarr = json_decode($movetrail, true) ?? [];
-
-        $mazeword->save_state(
-            $playerx,
-            $playery,
-            $visitedcellsarr,
-            $solutionvisitedarr,
-            (bool) $completed,
-            $clearedcellsarr,
-            $collectedlettersarr,
-            $movetrailarr
-        );
+        $mazeword->save_state((bool) $completed);
 
         header('Content-Type: application/json');
         echo json_encode(['success' => true]);
@@ -110,13 +88,23 @@ $PAGE->add_body_class('mod_mazeword');
 // Check if user is teacher.
 $isteacher = has_capability('mod/mazeword:configure', $context);
 
-// Get or create attempt.
-$attempt = $mazeword->get_or_create_attempt();
+// Only users allowed to attempt may have an attempt record. Other users
+// (e.g. guests) get a read-only, non-persisted attempt so the game renders
+// without a phantom row in mazeword_attempts.
+$canattempt = has_capability('mod/mazeword:attempt', $context);
+
+if ($canattempt) {
+    $attempt = $mazeword->get_or_create_attempt();
+} else {
+    $attempt = (object) [
+        'completed' => 0,
+    ];
+}
 
 // Display page.
 echo $OUTPUT->header();
 
 $renderer = $PAGE->get_renderer('mod_mazeword');
-echo $renderer->render(new \mod_mazeword\output\game_view($mazeword, $attempt, $isteacher));
+echo $renderer->render(new \mod_mazeword\output\game_view($mazeword, $attempt, $isteacher, $canattempt));
 
 echo $OUTPUT->footer();
