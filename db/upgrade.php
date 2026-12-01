@@ -73,12 +73,32 @@ function xmldb_mazeword_upgrade($oldversion, $module = null) {
         upgrade_mod_savepoint(true, 2026112912, 'mazeword');
     }
 
+    if ($oldversion < 2026113001) {
+        // Per-user attempt counters: the report shows how many rounds the user
+        // played (including abandoned ones) and how many times they won.
+        $table = new xmldb_table('mazeword_attempts');
+        $attemptcount = new xmldb_field('attemptcount', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0', 'completionsource');
+        $successcount = new xmldb_field('successcount', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '0', 'attemptcount');
+        if (!$DB->get_manager()->field_exists($table, 'attemptcount')) {
+            $DB->get_manager()->add_field($table, $attemptcount);
+        }
+        if (!$DB->get_manager()->field_exists($table, 'successcount')) {
+            $DB->get_manager()->add_field($table, $successcount);
+        }
+
+        // Existing completed attempts were won at least once: count one
+        // successful round so the report shows a meaningful value.
+        $DB->execute('UPDATE {mazeword_attempts} SET attemptcount = 1, successcount = 1 WHERE completed = 1');
+
+        upgrade_mod_savepoint(true, 2026113001, 'mazeword');
+    }
+
     if ($oldversion < 2026113000) {
         // New custom completion rule: "completed attempts" (at least one
         // successful completion). Stored as an int flag on the mazeword table.
         $table = new xmldb_table('mazeword');
         $field = new xmldb_field('completioncompletedattempts', XMLDB_TYPE_INTEGER, '2', null, XMLDB_NOTNULL, null, '0', 'mazesize');
-        if (!$DB->get_manager()->field_exists($table, $field->get_name())) {
+        if (!$DB->get_manager()->field_exists($table, 'completioncompletedattempts')) {
             $DB->get_manager()->add_field($table, $field);
         }
 

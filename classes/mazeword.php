@@ -35,6 +35,8 @@ class mazeword {
             $attempt->userid = $userid;
             $attempt->completed = 0;
             $attempt->completionsource = 0;
+            $attempt->attemptcount = 0;
+            $attempt->successcount = 0;
             $attempt->timecreated = time();
             $attempt->timemodified = time();
             $attempt->id = $DB->insert_record('mazeword_attempts', $attempt);
@@ -60,6 +62,8 @@ class mazeword {
         if ($completed && !$attempt->completed) {
             $attempt->completed = 1;
             $attempt->timecompleted = time();
+            $attempt->attemptcount = (int) $attempt->attemptcount + 1;
+            $attempt->successcount = (int) $attempt->successcount + 1;
 
             $event = \mod_mazeword\event\attempt_completed::create([
                 'objectid' => $this->mazeword->id,
@@ -79,7 +83,7 @@ class mazeword {
         return $DB->update_record('mazeword_attempts', $attempt);
     }
 
-    public function reset_attempt(): bool {
+    public function reset_attempt(bool $played = false): bool {
         global $DB, $USER;
 
         $attempt = $DB->get_record('mazeword_attempts', [
@@ -89,6 +93,13 @@ class mazeword {
 
         if (!$attempt) {
             return false;
+        }
+
+        // The user abandoned a round (played but did not win): count it.
+        // A reset after a win does not count again, because the win already
+        // counted the round.
+        if ($played && !$attempt->completed) {
+            $attempt->attemptcount = (int) $attempt->attemptcount + 1;
         }
 
         $attempt->completed = 0;

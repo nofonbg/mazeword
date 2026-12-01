@@ -484,7 +484,9 @@ CSS;
             self.particles = [];
             self.initGame();
         };
-        xhr.send('action=reset&id=' + self.cmid + '&sesskey=' + encodeURIComponent(self.sesskey));
+        // Only count a reset as a played round when the user actually moved.
+        var played = (self.moveTrail.length > 1) ? 1 : 0;
+        xhr.send('action=reset&id=' + self.cmid + '&sesskey=' + encodeURIComponent(self.sesskey) + '&played=' + played);
     };
 
     MazeGame.prototype.checkWin = function() {

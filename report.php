@@ -123,7 +123,8 @@ $table->setup();
 
 // Construct the SQL.
 $select = "SELECT u.*,
-                  CASE WHEN ya.id IS NOT NULL THEN 1 ELSE 0 END AS attempts,
+                  ya.attemptcount AS attemptcount,
+                  ya.successcount AS successcount,
                   ya.completed AS completed,
                   ya.timecompleted AS attempt_timecompleted
            FROM {user} u
@@ -149,8 +150,8 @@ $queryparams = array_merge($params, ['mazewordid' => $mazeword->id]);
 
 // Summary counts.
 $countsql = "SELECT COUNT(DISTINCT u.id) AS total,
-                    COUNT(DISTINCT CASE WHEN ya.id IS NOT NULL THEN u.id END) AS attempted,
-                    COUNT(DISTINCT CASE WHEN ya.completed = 1 THEN u.id END) AS completed
+                    COALESCE(SUM(ya.attemptcount), 0) AS attempted,
+                    COALESCE(SUM(ya.successcount), 0) AS completed
              FROM {user} u
              LEFT JOIN {mazeword_attempts} ya ON ya.userid = u.id AND ya.mazewordid = :mazewordid";
 $count = $DB->get_record_sql($countsql . $where, $queryparams);
@@ -165,7 +166,11 @@ $table->pagesize($pagesize, $total);
 
 // Summary block.
 echo html_writer::start_div('mazeword-report-summary');
-echo html_writer::tag('p', get_string('reportsummary', 'mod_mazeword', [$totalcompleted, $totalattempted, $total]));
+echo html_writer::tag('p', get_string('reportsummary', 'mod_mazeword', [
+    'completed' => $totalcompleted,
+    'attempts' => $totalattempted,
+    'enrolled' => $total,
+]));
 echo html_writer::end_div();
 
 echo html_writer::start_div('', ['id' => 'mazewordtablecontainer']);
@@ -192,7 +197,7 @@ foreach ($records as $record) {
     }
 
     $completed = !empty($record->completed);
-    $attempted = !empty($record->attempts);
+    $attempted = (int) ($record->attemptcount ?? 0) > 0;
 
     if ($completed) {
         $status = html_writer::tag('span', $OUTPUT->pix_icon('i/valid', '') . ' ' . get_string('completed', 'mod_mazeword'), ['class' => 'mazeword-status-completed']);
@@ -203,8 +208,8 @@ foreach ($records as $record) {
     }
     $row[] = $status;
 
-    $row[] = (int) $record->attempts;
-    $row[] = (int) $record->completed;
+    $row[] = (int) ($record->attemptcount ?? 0);
+    $row[] = (int) ($record->successcount ?? 0);
 
     $table->add_data($row);
 }

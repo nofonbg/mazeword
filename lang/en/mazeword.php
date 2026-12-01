@@ -42,7 +42,7 @@ $string['deleteallattempts'] = 'Delete all maze attempts';
 
 // Report strings.
 $string['overview'] = 'Overview';
-$string['reportsummary'] = '{$a} completed of {$b} attempts ({$c} enrolled)';
+$string['reportsummary'] = '{$a->completed} of {$a->attempts} attempts completed ({$a->enrolled} enrolled)';
 $string['status'] = 'Status';
 $string['attempts'] = 'Attempts';
 $string['successes'] = 'Successes';

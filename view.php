@@ -52,7 +52,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'reset') {
         require_capability('mod/mazeword:attempt', $context);
 
-        $mazeword->reset_attempt();
+        $played = isset($_POST['played']) && (int) $_POST['played'] === 1;
+
+        $mazeword->reset_attempt($played);
 
         header('Content-Type: application/json');
         echo json_encode(['success' => true]);

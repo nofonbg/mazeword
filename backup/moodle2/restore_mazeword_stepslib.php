@@ -44,8 +44,11 @@ class restore_mazeword_activity_structure_step extends restore_activity_structur
         $data->userid = $this->get_mappingid('user', $data->userid);
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
-        if (!isset($data->completioncompletedattempts)) {
-            $data->completioncompletedattempts = 0;
+        if (!isset($data->attemptcount)) {
+            $data->attemptcount = 0;
+        }
+        if (!isset($data->successcount)) {
+            $data->successcount = 0;
         }
         if (!empty($data->timecompleted)) {
             $data->timecompleted = $this->apply_date_offset($data->timecompleted);

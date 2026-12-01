@@ -42,7 +42,7 @@ $string['deleteallattempts'] = 'Alle Labyrinth-Versuche löschen';
 
 // Report strings.
 $string['overview'] = 'Übersicht';
-$string['reportsummary'] = '{$a} von {$b} Versuchen abgeschlossen ({$c} Eingeschriebene)';
+$string['reportsummary'] = '{$a->completed} von {$a->attempts} Versuchen abgeschlossen ({$a->enrolled} Eingeschriebene)';
 $string['status'] = 'Status';
 $string['attempts'] = 'Versuche';
 $string['successes'] = 'Erfolge';
