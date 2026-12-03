@@ -25,7 +25,7 @@ $string['mazesize'] = 'Labyrinthgröße';
 $string['mazesize_help'] = 'Die Größe des Labyrinthrasters (NxN). Größere Labyrinthe sind anspruchsvoller. Standard ist 21x21.';
 $string['wordtooshort'] = 'Das Wort muss mindestens 3 Zeichen lang sein.';
 $string['wordtoolong'] = 'Das Wort darf 30 Zeichen nicht überschreiten.';
-$string['wordtoolongforsize'] = 'Das Lösungswort ({$a} Zeichen) ist für ein {$b}x{$b} Labyrinth zu lang. {$c}x{$c} oder größer ist erforderlich, da das Wort auf dem Lösungsweg passen muss.';
+$string['wordtoolongforsize'] = 'Das Lösungswort ({$a->wordlen} Zeichen) ist für ein {$a->size}x{$a->size} Labyrinth zu lang. {$a->needed}x{$a->needed} oder größer ist erforderlich, da das Wort auf dem Lösungsweg passen muss.';
 $string['wordonlyletters'] = 'Das Wort darf nur Buchstaben enthalten (A-Z, Ä, Ö, Ü). ß wird in SS umgewandelt.';
 $string['wordmustdiffer'] = 'Dieses Wort muss sich vom Lösungswort unterscheiden.';
 

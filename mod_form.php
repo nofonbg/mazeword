@@ -147,7 +147,7 @@ class mod_mazeword_mod_form extends moodleform_mod {
                     }
                 }
                 if ($needed !== null) {
-                    $errors['solutionword'] = get_string('wordtoolongforsize', 'mod_mazeword', [$wordLen, $size, $needed]);
+                    $errors['solutionword'] = get_string('wordtoolongforsize', 'mod_mazeword', ['wordlen' => $wordLen, 'size' => $size, 'needed' => $needed]);
                 }
             }
         }

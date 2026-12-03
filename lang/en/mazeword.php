@@ -25,7 +25,7 @@ $string['mazesize'] = 'Maze size';
 $string['mazesize_help'] = 'The size of the maze grid (NxN). Larger mazes are more challenging. Default is 21x21.';
 $string['wordtooshort'] = 'Word must be at least 3 characters long.';
 $string['wordtoolong'] = 'Word must not exceed 30 characters.';
-$string['wordtoolongforsize'] = 'The solution word ({$a} characters) is too long for a {$b}x{$b} maze. {$c}x{$c} or larger is required, because the word must fit on the solution path.';
+$string['wordtoolongforsize'] = 'The solution word ({$a->wordlen} characters) is too long for a {$a->size}x{$a->size} maze. {$a->needed}x{$a->needed} or larger is required, because the word must fit on the solution path.';
 $string['wordonlyletters'] = 'Word must contain only letters (A-Z, Ä, Ö, Ü). ß is converted to SS.';
 $string['wordmustdiffer'] = 'This word must be different from the solution word.';
 

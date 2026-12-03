@@ -6,10 +6,10 @@ defined('MOODLE_INTERNAL') || die();
 class renderer extends \plugin_renderer_base {
 
     protected function render_game_view(game_view $game): string {
-        global $OUTPUT, $PAGE;
-
+        // The activity title and intro description are rendered by Moodle's
+        // standard activity header (core/activity_header), so they are not
+        // rendered here to avoid showing them twice.
         $instance = $game->instance;
-        $mazeword = $instance->mazeword;
         $config = $instance->get_game_config();
         // Whether the current user may attempt (and therefore has a persisted
         // attempt record). False for read-only viewers (e.g. guests).
@@ -46,14 +46,6 @@ class renderer extends \plugin_renderer_base {
 @media(min-width:600px){.mazeword-controls{grid-template-columns:repeat(3,70px);grid-template-rows:repeat(2,70px)}.mazeword-cell{font-size:1rem}.mazeword-tracker-letter{width:35px;height:35px;line-height:35px;font-size:1rem}}
 </style>
 CSS;
-
-        $output .= $OUTPUT->heading(format_string($mazeword->name));
-
-        if (!empty($mazeword->intro)) {
-            $output .= $OUTPUT->box_start('mod_introbox', 'mazewordintro');
-            $output .= format_module_intro('mazeword', $mazeword, $instance->cm->id);
-            $output .= $OUTPUT->box_end();
-        }
 
         $output .= '<div id="mazeword-container" class="mazeword-container">';
         $output .= '<div id="mazeword-grid" class="mazeword-grid"></div>';
